@@ -4,7 +4,7 @@ import Link from "next/link"
 import { ShapesIcon } from "lucide-react"
 
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { STUDIOS } from "@/lib/studios"
+import { studioNavigation } from "@/lib/studio-jobs"
 
 export const metadata: Metadata = { title: "Studios" }
 
@@ -28,7 +28,7 @@ export default function StudiosPage() {
             All studios
           </h2>
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {STUDIOS.map((studio, index) => (
+            {studioNavigation.map((studio, index) => (
               <li key={studio.slug}>
                 <Link
                   href={`/studios/${studio.slug}`}
@@ -47,7 +47,9 @@ export default function StudiosPage() {
                   <div className="flex flex-col gap-1.5 px-1.5">
                     <h3 className="text-base/5 font-semibold">{studio.name}</h3>
                     <p className="text-[13px]/4.75 text-muted-foreground">
-                      {studio.description}
+                      {studio.slug === "marketing"
+                        ? "Make a product review short from a photo"
+                        : studio.description}
                     </p>
                   </div>
                 </Link>

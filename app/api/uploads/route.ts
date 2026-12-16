@@ -21,7 +21,7 @@ const LIMITS: Record<string, number> = {
 
 /**
  * What one organization may hold at a time. Uploads expire after a day (see
- * the `sweep-uploads` task), so this is also the most it can add in a day.
+ * the runner's hourly sweep), so this is also the most it can add in a day.
  */
 const QUOTA = { bytes: 2048 * MB, files: 200 }
 

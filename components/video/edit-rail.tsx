@@ -18,7 +18,7 @@ import {
   EDIT_CLIP_SECONDS,
   EDIT_MAX_REFERENCES,
   EDIT_MODES,
-  RESOLUTIONS,
+  EDIT_MODEL,
   type EditMode,
   type Resolution,
 } from "@/lib/catalog"
@@ -26,7 +26,7 @@ import type { VideoEditSettings } from "@/lib/generation"
 import type { Upload } from "@/lib/upload"
 import { cn } from "@/lib/utils"
 
-const resolutions = Object.keys(RESOLUTIONS) as Resolution[]
+const resolutions = EDIT_MODEL.resolutions
 
 function checkClip(duration: number | undefined) {
   if (duration === undefined || !Number.isFinite(duration)) {
@@ -74,7 +74,7 @@ export function EditRail() {
   const [clip, setClip] = useState<Upload | null>(null)
   const [references, setReferences] = useState<Upload[]>([])
   const [prompt, setPrompt] = useState("")
-  const [resolution, setResolution] = useState<Resolution>("720p")
+  const [resolution, setResolution] = useState<Resolution>(resolutions[0])
 
   const activeMode = EDIT_MODES.find((candidate) => candidate.id === mode)!
   const ready = clip && (prompt.trim() || references.length > 0)
@@ -198,24 +198,30 @@ export function EditRail() {
         />
       </InputGroup>
 
-      <ToggleGroup
-        value={[resolution]}
-        onValueChange={([next]) => next && setResolution(next as Resolution)}
-        variant="outline"
-        spacing={2}
-        aria-label="Quality"
-        className="w-full shrink-0"
-      >
-        {resolutions.map((value) => (
-          <ToggleGroupItem
-            key={value}
-            value={value}
-            className="h-10 flex-1 rounded-[12px] text-[13px] font-semibold text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
-          >
-            {value}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      {resolutions.length === 1 ? (
+        <p className="text-[13px] font-semibold text-muted-foreground">
+          Quality: {resolution}
+        </p>
+      ) : (
+        <ToggleGroup
+          value={[resolution]}
+          onValueChange={([next]) => next && setResolution(next as Resolution)}
+          variant="outline"
+          spacing={2}
+          aria-label="Quality"
+          className="w-full shrink-0"
+        >
+          {resolutions.map((value) => (
+            <ToggleGroupItem
+              key={value}
+              value={value}
+              className="h-10 flex-1 rounded-[12px] text-[13px] font-semibold text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
+            >
+              {value}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      )}
 
       <GenerateButton settings={settings} />
     </Rail>

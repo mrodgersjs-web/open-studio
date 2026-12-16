@@ -2,14 +2,11 @@
 
 import { useId, useState } from "react"
 import Image from "next/image"
-import { useAuth, useClerk } from "@clerk/nextjs"
 import {
   CheckIcon,
   PlusIcon,
   SunIcon,
   VideoIcon,
-  Volume1Icon,
-  VolumeXIcon,
   XIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -31,7 +28,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { Toggle } from "@/components/ui/toggle"
 import { CINEMA_MODEL, type AspectRatio, type Resolution } from "@/lib/catalog"
 import { creditCost, type CinemaSettings } from "@/lib/generation"
 import { pickedGenre } from "@/lib/studio-draft"
@@ -220,8 +216,6 @@ function StartFrame({
   onUploadingChange: (uploading: boolean) => void
 }) {
   const id = useId()
-  const clerk = useClerk()
-  const { isSignedIn } = useAuth()
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -262,13 +256,6 @@ function StartFrame({
   return (
     <label
       htmlFor={id}
-      // Uploads belong to an organization, so visitors sign in first.
-      onClick={(event) => {
-        if (!isSignedIn) {
-          event.preventDefault()
-          clerk.openSignIn()
-        }
-      }}
       className={cn(
         pillClass,
         "cursor-pointer transition-colors hover:bg-raised has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
@@ -300,7 +287,6 @@ export function CinemaStudio() {
   // Explore can open the studio with a genre already picked.
   const [genre, setGenre] = useState(() => pickedGenre() ?? CINEMA_GENRES[0].id)
   const [prompt, setPrompt] = useState("")
-  const [audio, setAudio] = useState(true)
   const [startFrame, setStartFrame] = useState<Upload | null>(null)
   const [uploadingFrame, setUploadingFrame] = useState(false)
   const [camera, setCamera] = useState(CINEMA_CAMERAS[0].id)
@@ -311,7 +297,7 @@ export function CinemaStudio() {
   const [lighting, setLighting] = useState(CINEMA_LIGHTING[0].id)
   const [duration, setDuration] = useState(CINEMA_MODEL.durations[0])
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("16:9")
-  const [resolution, setResolution] = useState<Resolution>("720p")
+  const [resolution, setResolution] = useState<Resolution>(CINEMA_MODEL.resolutions[0])
 
   const settings: CinemaSettings = {
     kind: "cinema",
@@ -326,7 +312,7 @@ export function CinemaStudio() {
     duration,
     aspectRatio,
     resolution,
-    audio,
+    audio: false,
     startFrame: startFrame?.key,
   }
 
@@ -436,19 +422,6 @@ export function CinemaStudio() {
                 }))}
                 className={pillSelectClass}
               />
-              <Toggle
-                size="sm"
-                pressed={audio}
-                onPressedChange={setAudio}
-                aria-label="Generate audio"
-                className={cn(
-                  "h-8 rounded-[9px] bg-secondary px-2.5 text-xs font-semibold text-foreground aria-pressed:bg-secondary",
-                  !audio && "text-muted-foreground"
-                )}
-              >
-                {audio ? <Volume1Icon /> : <VolumeXIcon />}
-                {audio ? "On" : "Off"}
-              </Toggle>
             </div>
           </div>
           <GenerateButton
@@ -466,7 +439,7 @@ export function CinemaStudio() {
         kind="cinema"
         title="My generations"
         unit="shot"
-        empty="Shots your organization directs show up here."
+        empty="Your shots will appear here."
       />
     </>
   )

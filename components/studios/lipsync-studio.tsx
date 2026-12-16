@@ -54,7 +54,7 @@ export function LipsyncStudio() {
   const [modelId, setModelId] = useState(LIPSYNC_MODELS[0].id)
   const [duration, setDuration] = useState(lipsyncDurations(LIPSYNC_MODELS[0])[0])
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("9:16")
-  const [resolution, setResolution] = useState<Resolution>("720p")
+  const [resolution, setResolution] = useState<Resolution>(LIPSYNC_MODELS[0].resolutions[0])
 
   const model = getLipsyncModel(modelId)!
   const voice = findChoice(LIPSYNC_VOICES, voiceId)!

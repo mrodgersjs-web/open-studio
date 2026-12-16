@@ -1,18 +1,18 @@
-import { auth, idempotencyKeys, runs, tasks } from "@trigger.dev/sdk"
 import { and, desc, eq, isNull, or } from "drizzle-orm"
 
 import { refund } from "@/lib/credits"
 import { getDb, schema } from "@/lib/db"
 import type { GenerationRow } from "@/lib/db/schema"
-import { TASK_IDS, type GenerationKind, type Job } from "@/lib/generation"
+import type { GenerationKind, Job } from "@/lib/generation"
+import { dispatch as dispatchLocal, isTracked } from "@/lib/runner"
 import { deleteObject } from "@/lib/storage"
 
-/** How long a pending row may go without a run before one is looked for. */
+/** How long a pending row may go untracked before it is handed over again. */
 const DISPATCH_GRACE_MS = 2 * 60 * 1000
 
-/** Shapes a row for the browser, with a token to follow it while it runs. */
+/** Shapes a row for the browser. */
 export async function toJob(row: GenerationRow): Promise<Job> {
-  const pending = row.status === "pending" && row.runId
+  const pending = row.status === "pending"
 
   return {
     id: row.id,
@@ -26,33 +26,14 @@ export async function toJob(row: GenerationRow): Promise<Job> {
       url: `/api/generations/${row.id}/file?i=${index}`,
       contentType: output.contentType,
     })),
-    runId: pending ? row.runId! : undefined,
-    publicAccessToken: pending
-      ? await auth.createPublicToken({
-          scopes: { read: { runs: [row.runId!] } },
-          expirationTime: "1d",
-        })
-      : undefined,
+    runId: pending && row.runId ? row.runId : undefined,
+    step: pending && row.step ? row.step : undefined,
   }
 }
 
-/**
- * Hands a generation to its Trigger.dev task and returns the run's id. Keyed
- * by the generation, so asking again returns the run it already has instead
- * of starting, and paying for, a second one.
- */
+/** Hands a generation to the in-process runner and returns its run id. */
 export async function dispatch(row: Pick<GenerationRow, "id" | "kind" | "orgId" | "userId">) {
-  const handle = await tasks.trigger(
-    TASK_IDS[row.kind],
-    { generationId: row.id },
-    {
-      tags: [row.orgId, row.userId],
-      // A backlog expires instead of running, and charging, hours later.
-      ttl: "15m",
-      idempotencyKey: await idempotencyKeys.create(row.id, { scope: "global" }),
-    }
-  )
-  return handle.id
+  return dispatchLocal(row)
 }
 
 /**
@@ -80,7 +61,7 @@ export async function failGeneration(id: string, message: string) {
   return getDb().transaction(async (tx) => {
     const [failed] = await tx
       .update(schema.generations)
-      .set({ status: "error", error: message, completedAt: new Date() })
+      .set({ status: "error", error: message, completedAt: new Date(), step: null })
       .where(
         and(eq(schema.generations.id, id), eq(schema.generations.status, "pending"))
       )
@@ -97,42 +78,16 @@ export async function failGeneration(id: string, message: string) {
 }
 
 /**
- * The task records how its own run ends, but a run that never starts, such as
- * one that expires in the queue or is cancelled, cannot. This settles a
- * pending row whose run is over without having done so.
+ * A pending row this process is not running (its dispatch was lost) is
+ * handed to the runner again once the grace period has passed.
  */
 async function reconcile(row: GenerationRow): Promise<GenerationRow> {
-  if (row.status !== "pending") return row
-
+  if (row.status !== "pending" || isTracked(row.id)) return row
+  if (Date.now() - row.createdAt.getTime() < DISPATCH_GRACE_MS) return row
   try {
-    let runId = row.runId
-    if (!runId) {
-      // The request that created it is probably still handing it over.
-      if (Date.now() - row.createdAt.getTime() < DISPATCH_GRACE_MS) return row
-      // Its run was never recorded. This returns that run, or starts the one
-      // the organization paid for if the handover never happened.
-      runId = await dispatch(row)
-      await saveRunId(row.id, runId)
-      row = { ...row, runId }
-    }
-
-    const run = await runs.retrieve(runId)
-    if (!run.isCompleted || run.isSuccess) return row
-
-    const settled = await failGeneration(
-      row.id,
-      run.status === "EXPIRED"
-        ? "The generation waited too long to start. Try again."
-        : (run.error?.message ?? "The generation did not finish.")
-    )
-    if (settled) return settled
-
-    // The task settled it in the meantime.
-    const [current] = await getDb()
-      .select()
-      .from(schema.generations)
-      .where(eq(schema.generations.id, row.id))
-    return current ?? row
+    const runId = await dispatch(row)
+    await saveRunId(row.id, runId)
+    return { ...row, runId }
   } catch (error) {
     console.error("Failed to reconcile generation", row.id, error)
     return row

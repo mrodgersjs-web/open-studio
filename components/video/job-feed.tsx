@@ -196,8 +196,8 @@ export function JobFeed({ kind }: { kind: "video" | "video-edit" }) {
           </EmptyTitle>
           <EmptyDescription>
             {kind === "video"
-              ? "Videos your organization generates show up here."
-              : "Clips your organization edits show up here."}
+              ? "Your videos will appear here."
+              : "Your edited clips will appear here."}
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

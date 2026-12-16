@@ -9,8 +9,8 @@ export default function MarketingGenerationsPage() {
     <StudioGenerations
       kind="marketing"
       title="My generations"
-      unit="ad"
-      empty="Ads your organization makes show up here."
+      unit="short"
+      empty="Your product review shorts will appear here."
     />
   )
 }

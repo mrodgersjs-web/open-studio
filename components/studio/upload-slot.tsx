@@ -1,7 +1,6 @@
 "use client"
 
 import { useId, useState } from "react"
-import { useAuth, useClerk } from "@clerk/nextjs"
 import { PlusIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -39,8 +38,6 @@ export function UploadSlot({
   className,
 }: UploadSlotProps) {
   const id = useId()
-  const clerk = useClerk()
-  const { isSignedIn } = useAuth()
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -104,13 +101,6 @@ export function UploadSlot({
   return (
     <label
       htmlFor={id}
-      // Uploads belong to an organization, so visitors sign in first.
-      onClick={(event) => {
-        if (!isSignedIn) {
-          event.preventDefault()
-          clerk.openSignIn()
-        }
-      }}
       className={cn(
         "relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-input bg-muted px-2 text-center text-xs font-medium text-subtle transition-colors hover:bg-secondary has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
         disabled && "pointer-events-none opacity-50",

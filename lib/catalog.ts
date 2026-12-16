@@ -1,9 +1,8 @@
 /**
  * Every model the studio offers, with what it accepts and what it costs.
  *
- * Capabilities and prices come from the AI Gateway model list
- * (https://ai-gateway.vercel.sh/v1/models). Prices are the provider's list
- * price in USD; credits add our margin on top, see `toCredits`.
+ * Self-hosted build: every model runs on the RIG fleet, so provider prices
+ * are zero and every generation costs 1 credit (see `creditCost`).
  */
 
 /** What one credit sells for, in USD. Plans are priced close to this. */
@@ -35,7 +34,7 @@ export const ASPECT_RATIOS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"] as co
 export type AspectRatio = (typeof ASPECT_RATIOS)[number]
 
 export type VideoModel = {
-  /** AI Gateway model string. */
+  /** Local model id. */
   id: string
   name: string
   vendor: string
@@ -52,58 +51,29 @@ export type VideoModel = {
 
 export const VIDEO_MODELS: readonly VideoModel[] = [
   {
-    id: "bytedance/seedance-2.5",
-    name: "Seedance 2.5",
-    vendor: "ByteDance",
-    description: "30-second storytelling with native audio",
-    durations: [5, 10, 15, 30],
+    id: "local/wan-2.2-ti2v-5b",
+    name: "Wan 2.2 5B (local)",
+    vendor: "RIG",
+    description: "Image to video on the local GPU, about 2 s per segment",
+    durations: [2, 4, 6, 8],
     aspectRatios: ASPECT_RATIOS,
-    resolutions: ["480p", "720p", "1080p"],
-    frames: "start-and-end",
-    adaptiveRatio: true,
-    // Seedance bills per token; these are the per-second equivalents.
-    usdPerSecond: (resolution) =>
-      ({ "480p": 0.103, "720p": 0.231, "1080p": 0.569 })[resolution],
-  },
-  {
-    id: "google/veo-3.1-fast-generate-001",
-    name: "Veo 3.1 Fast",
-    vendor: "Google",
-    description: "Sharp, physical motion in short clips",
-    durations: [4, 6, 8],
-    aspectRatios: ["16:9", "9:16"],
-    resolutions: ["720p", "1080p"],
-    frames: "start-and-end",
-    adaptiveRatio: false,
-    usdPerSecond: (_resolution, audio) => (audio ? 0.15 : 0.1),
-  },
-  {
-    id: "alibaba/wan-v3.0-video",
-    name: "Wan 3.0",
-    vendor: "Alibaba",
-    description: "The cheapest way to try an idea",
-    durations: [5, 10, 15],
-    aspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4"],
-    resolutions: ["480p", "720p", "1080p"],
-    frames: "start-and-end",
-    adaptiveRatio: true,
-    usdPerSecond: (resolution) =>
-      ({ "480p": 0.05, "720p": 0.1, "1080p": 0.2 })[resolution],
-  },
-  {
-    id: "spacexai/grok-imagine-video-1.5",
-    name: "Grok Imagine 1.5",
-    vendor: "SpaceXAI",
-    description: "Stylised clips from a prompt or image",
-    durations: [5, 10, 15],
-    aspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4"],
-    resolutions: ["480p", "720p", "1080p"],
+    resolutions: ["480p"],
     frames: "start",
     adaptiveRatio: false,
-    usdPerSecond: (resolution) =>
-      ({ "480p": 0.08, "720p": 0.14, "1080p": 0.25 })[resolution],
+    // Local: nothing is billed by a provider.
+    usdPerSecond: () => 0,
   },
 ]
+
+/** Exact Wan frame size per aspect ratio (multiples of 32). */
+export const VIDEO_SIZES: Record<AspectRatio, { width: number; height: number }> = {
+  "9:16": { width: 480, height: 832 },
+  "16:9": { width: 832, height: 480 },
+  "1:1": { width: 640, height: 640 },
+  "4:3": { width: 704, height: 544 },
+  "3:4": { width: 544, height: 704 },
+  "21:9": { width: 896, height: 384 },
+}
 
 export function getVideoModel(id: string) {
   return VIDEO_MODELS.find((model) => model.id === id)
@@ -114,7 +84,7 @@ export function getVideoModel(id: string) {
 /** The model behind Edit Video: it takes a clip and images as references. */
 export const EDIT_MODEL = VIDEO_MODELS[0]
 /** The model that turns the user's intent into a shot-by-shot direction. */
-export const DIRECTOR_MODEL = "google/gemini-3.8-flash"
+export const DIRECTOR_MODEL = process.env.DIRECTOR_MODEL ?? "local-director"
 
 export const EDIT_MODES = [
   {
@@ -151,11 +121,11 @@ export const CINEMA_MODEL = VIDEO_MODELS[0]
 /** Marketing Studio needs a model that takes product images as references. */
 export const MARKETING_MODEL = VIDEO_MODELS[0]
 /** Ads are short: the lengths Marketing Studio offers. */
-export const MARKETING_DURATIONS = [5, 10, 15] as const
+export const MARKETING_DURATIONS = [2, 4, 6, 8] as const
 /** The models that speak: they generate a voice with the picture. */
-export const LIPSYNC_MODELS: readonly VideoModel[] = [VIDEO_MODELS[1], VIDEO_MODELS[0]]
+export const LIPSYNC_MODELS: readonly VideoModel[] = [VIDEO_MODELS[0]]
 /** A talking clip is one line, so the long durations are left out. */
-export const LIPSYNC_MAX_SECONDS = 15
+export const LIPSYNC_MAX_SECONDS = 8
 
 export function getLipsyncModel(id: string) {
   return LIPSYNC_MODELS.find((model) => model.id === id)
@@ -185,36 +155,13 @@ export type ImageModel = {
 
 export const IMAGE_MODELS: readonly ImageModel[] = [
   {
-    id: "bytedance/seedream-4.5",
-    name: "Seedream 4.5",
-    vendor: "ByteDance",
-    description: "Precise, and good with references",
-    maxReferences: IMAGE_MAX_REFERENCES,
-    usdPerImage: 0.04,
-  },
-  {
-    id: "bfl/flux-kontext-pro",
-    name: "FLUX.1 Kontext Pro",
-    vendor: "Black Forest Labs",
-    description: "Edits one image from a text instruction",
-    maxReferences: 1,
-    usdPerImage: 0.04,
-  },
-  {
-    id: "recraft/recraft-v4.1",
-    name: "Recraft V4.1",
-    vendor: "Recraft",
-    description: "Design taste and clean typography",
+    id: "local/z-image-turbo",
+    name: "Z-Image Turbo (local)",
+    vendor: "RIG",
+    description: "Fast text to image on the local GPU",
+    // References are not supported by this model.
     maxReferences: 0,
-    usdPerImage: 0.035,
-  },
-  {
-    id: "spacexai/grok-imagine-image",
-    name: "Grok Imagine",
-    vendor: "SpaceXAI",
-    description: "Very fast drafts",
-    maxReferences: 0,
-    usdPerImage: 0.02,
+    usdPerImage: 0,
   },
 ]
 
@@ -235,16 +182,10 @@ export type SpeechModel = {
 
 export const SPEECH_MODELS: readonly SpeechModel[] = [
   {
-    id: "elevenlabs/eleven-v4",
-    name: "Eleven v4",
-    description: "The most expressive delivery",
-    usdPerChar: 0.00008,
-  },
-  {
-    id: "elevenlabs/eleven-v4-turbo",
-    name: "Eleven v4 Turbo",
-    description: "Half the cost, nearly as natural",
-    usdPerChar: 0.00004,
+    id: "local/kokoro-82m",
+    name: "Kokoro 82M (local)",
+    description: "Natural local text to speech",
+    usdPerChar: 0,
   },
 ]
 
@@ -253,7 +194,7 @@ export function getSpeechModel(id: string) {
 }
 
 export type Voice = {
-  /** ElevenLabs voice id. */
+  /** Kokoro voice id. */
   id: string
   name: string
   gender: "Female" | "Male"
@@ -263,15 +204,22 @@ export type Voice = {
 }
 
 export const VOICES: readonly Voice[] = [
-  { id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel", gender: "Female", tone: "Calm narrator", color: "#d1fe17" },
-  { id: "EXAVITQu4vr4xnSDxMaL", name: "Bella", gender: "Female", tone: "Soft and warm", color: "#ff7ab6" },
-  { id: "MF3mGyEYCl7XYWbV6V6O", name: "Elli", gender: "Female", tone: "Bright and young", color: "#5ec8ff" },
-  { id: "AZnzlk1XvdvUeBnXmlld", name: "Domi", gender: "Female", tone: "Confident", color: "#ffb347" },
-  { id: "pNInz6obpgDQGcFmaJgB", name: "Adam", gender: "Male", tone: "Deep narrator", color: "#9d8cff" },
-  { id: "ErXwobaYiN019PkySvjV", name: "Antoni", gender: "Male", tone: "Friendly", color: "#4be3a4" },
-  { id: "TxGEqnHWrfWFTfGW9XjX", name: "Josh", gender: "Male", tone: "Energetic", color: "#ff6b5e" },
-  { id: "VR6AewLTigWG4xSOukaG", name: "Arnold", gender: "Male", tone: "Gravelly", color: "#c9cbd0" },
+  { id: "af_heart", name: "Heart", gender: "Female", tone: "Warm narrator", color: "#d1fe17" },
+  { id: "af_bella", name: "Bella", gender: "Female", tone: "Soft and bright", color: "#ff7ab6" },
+  { id: "bf_emma", name: "Emma", gender: "Female", tone: "British, clear", color: "#5ec8ff" },
+  { id: "am_adam", name: "Adam", gender: "Male", tone: "Deep narrator", color: "#9d8cff" },
+  { id: "am_michael", name: "Michael", gender: "Male", tone: "Friendly", color: "#4be3a4" },
+  { id: "bm_george", name: "George", gender: "Male", tone: "British, steady", color: "#ff6b5e" },
 ]
+
+/** Kokoro voice for a Lipsync Studio voice choice. */
+export const LIPSYNC_KOKORO_VOICES: Record<string, string> = {
+  auto: "af_heart",
+  warm: "af_heart",
+  bright: "af_bella",
+  deep: "am_adam",
+  friendly: "am_michael",
+}
 
 export function getVoice(id: string) {
   return VOICES.find((voice) => voice.id === id)

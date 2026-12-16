@@ -135,31 +135,31 @@ export default function ExplorePage() {
             <div className="flex items-center gap-2">
               <NewBadge />
               <p className="text-[13px]/4 font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                Cinema Studio
+                Marketing Studio
               </p>
             </div>
 
-            {/* Three genre stills, fanned: beside the copy when there is room, above it when not. */}
+            {/* Three product photos, fanned: beside the copy when there is room, above it when not. */}
             <div
               aria-hidden="true"
               className="relative mx-auto aspect-530/372 w-full max-w-80 md:absolute md:top-1/2 md:right-0 md:w-77 md:max-w-none md:-translate-y-1/2 lg:w-132.5 xl:max-[1399px]:w-82"
             >
               <Image
-                src={genreImage("epic")}
+                src={formatImage("ugc")}
                 alt=""
                 width={200}
                 height={200}
                 className="absolute top-[24.2%] left-[1.1%] aspect-square w-[37.7%] -rotate-7 rounded-xl object-cover opacity-85 lg:rounded-2xl"
               />
               <Image
-                src={genreImage("action")}
+                src={formatImage("unboxing")}
                 alt=""
                 width={200}
                 height={200}
                 className="absolute top-[24.2%] left-[60.4%] aspect-square w-[37.7%] rotate-7 rounded-xl object-cover opacity-85 lg:rounded-2xl"
               />
               <Image
-                src={genreImage("noir")}
+                src={formatImage("product-shot")}
                 alt=""
                 width={250}
                 height={250}
@@ -170,23 +170,23 @@ export default function ExplorePage() {
 
             <div className="relative flex max-w-100 flex-col gap-4.5">
               <h1 className="font-heading text-[32px]/8.5 font-bold tracking-[-0.02em] uppercase sm:text-[44px]/11.5">
-                Set the camera.
+                Product review
                 <br />
-                <span className="text-primary">Shoot the impossible.</span>
+                <span className="text-primary">shorts</span>
               </h1>
               <p className="max-w-85 text-sm/5.25 text-soft">
-                Direct the shot like a film set: pick the genre, camera, lens,
-                light and movement.
+                Add a product photo, pick a format and describe the detail you
+                want to show in a vertical clip.
               </p>
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
-                  href="/studios/cinema"
+                  href="/studios/marketing"
                   className={cn(
                     buttonVariants({ size: "lg" }),
                     "h-10 px-4 text-[13px] font-semibold"
                   )}
                 >
-                  Open Cinema Studio
+                  Open Marketing Studio
                 </Link>
                 <Link
                   href="/studios"
@@ -202,14 +202,14 @@ export default function ExplorePage() {
           </article>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:flex xl:flex-col">
-            <Link href="/studios/marketing" className={studioCardClass}>
-              <p className={eyebrowClass}>Marketing Studio</p>
+            <Link href="/studios/cinema" className={studioCardClass}>
+              <p className={eyebrowClass}>Cinema Studio</p>
               <div className="flex max-w-52.5 flex-col gap-1.5">
                 <h2 className="font-heading text-[22px]/6 font-bold tracking-[-0.01em] uppercase">
-                  Product photo to video ad
+                  Direct a scene
                 </h2>
                 <p className="text-[13px]/4.75 text-muted-foreground">
-                  From UGC to a TV spot, in six formats
+                  Choose the camera, light and movement
                 </p>
               </div>
               <div
@@ -217,21 +217,21 @@ export default function ExplorePage() {
                 className="absolute top-1/2 right-0 h-44.5 w-56.5 -translate-y-1/2 max-lg:hidden"
               >
                 <Image
-                  src={formatImage("ugc")}
+                  src={genreImage("epic")}
                   alt=""
                   width={92}
                   height={123}
                   className="absolute top-7.5 left-0.5 h-30.75 w-23 -rotate-8 rounded-[10px] object-cover opacity-85"
                 />
                 <Image
-                  src={formatImage("product-shot")}
+                  src={genreImage("action")}
                   alt=""
                   width={92}
                   height={123}
                   className="absolute top-7.5 left-32 h-30.75 w-23 rotate-8 rounded-[10px] object-cover opacity-85"
                 />
                 <Image
-                  src={formatImage("hyper-motion")}
+                  src={genreImage("noir")}
                   alt=""
                   width={105}
                   height={140}
@@ -281,8 +281,8 @@ export default function ExplorePage() {
 
         <section className="flex shrink-0 flex-col gap-3.5">
           <RailHeader
-            title="Start an ad"
-            hint="Pick a format, add your product"
+            title="Start a review short"
+            hint="Pick a format, then add a product photo"
             href="/studios/marketing"
             link="Marketing Studio"
           />

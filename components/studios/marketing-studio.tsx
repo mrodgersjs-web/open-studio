@@ -35,7 +35,7 @@ const slotClass =
   "h-18 w-19.5 shrink-0 rounded-xl sm:h-auto [&>span:last-of-type]:font-heading [&>span:last-of-type]:text-[10px]/3.5 [&>span:last-of-type]:tracking-[0.04em] [&>span:last-of-type]:uppercase"
 
 /**
- * Marketing Studio: add photos of the product, pick an ad format from the
+ * Marketing Studio: add photos of the product, pick a review format from the
  * cards, optionally brief it in the composer, and generate.
  */
 export function MarketingStudio() {
@@ -50,10 +50,10 @@ export function MarketingStudio() {
   const [brief, setBrief] = useState("")
   const [duration, setDuration] = useState<number>(MARKETING_DURATIONS[0])
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("9:16")
-  const [resolution, setResolution] = useState<Resolution>("720p")
+  const [resolution, setResolution] = useState<Resolution>(MARKETING_MODEL.resolutions[0])
 
   // A photo still uploading is not in `products` yet: Generate waits for it,
-  // or the ad would be made, and charged, from the earlier photos alone.
+  // or the clip would use only the earlier photos.
   const settings: MarketingSettings | null =
     products.length > 0 && uploading === 0
       ? {
@@ -80,7 +80,7 @@ export function MarketingStudio() {
           Marketing Studio
         </p>
         <h1 className="max-w-190 text-center font-heading text-[30px]/8.5 font-bold tracking-[-0.02em] uppercase sm:text-[44px]/12 xl:text-[56px]/14.5">
-          From product photo to video ad
+          Make a product review short
         </h1>
       </div>
 
@@ -90,7 +90,7 @@ export function MarketingStudio() {
             value={brief}
             maxLength={2000}
             onChange={(event) => setBrief(event.target.value)}
-            placeholder="Describe what happens in the ad, or leave it to the format"
+            placeholder="Which detail should the clip show? Try “Zoom in on the lid as it snaps shut.”"
             aria-label="Brief"
           />
           <div className="flex flex-wrap items-center gap-1.5">
@@ -177,7 +177,7 @@ export function MarketingStudio() {
           tall
           settings={settings}
           estimate={toCredits(
-            duration * MARKETING_MODEL.usdPerSecond(resolution, true) + 0.01,
+            duration * MARKETING_MODEL.usdPerSecond(resolution, false),
           )}
           onStarted={() => {
             setProducts([])

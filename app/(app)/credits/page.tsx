@@ -15,7 +15,7 @@ export default function CreditsPage() {
               Credits
             </h1>
             <p className="text-sm text-muted-foreground">
-              Your organization&apos;s shared balance and where it went
+              Studio balance and generation history
             </p>
           </div>
           <CreditsOverview />

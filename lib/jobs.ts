@@ -1,8 +1,6 @@
 "use client"
 
 import { useEffect, useSyncExternalStore } from "react"
-import { useAuth } from "@clerk/nextjs"
-import * as Sentry from "@sentry/nextjs"
 
 import { refreshCredits } from "@/lib/credits-store"
 import type { GenerationKind, GenerationSettings, Job } from "@/lib/generation"
@@ -16,8 +14,26 @@ const listeners = new Set<() => void>()
 /** Only the latest load of a kind may write, so a slow one cannot undo a newer one. */
 const latestLoad = new Map<GenerationKind, number>()
 
+const watchers = new Map<GenerationKind, number>()
+const timers = new Map<GenerationKind, ReturnType<typeof setTimeout>>()
+
+function syncPolling(kind: GenerationKind) {
+  const pending = jobs.get(kind)?.some((job) => job.status === "pending")
+  if (!watchers.has(kind) || !pending) {
+    clearTimeout(timers.get(kind))
+    timers.delete(kind)
+  } else if (!timers.has(kind)) {
+    // Wait for each response before scheduling another request, even offline.
+    timers.set(kind, setTimeout(() => {
+      timers.delete(kind)
+      void refreshJobs(kind)
+    }, 3000))
+  }
+}
+
 function setJobs(kind: GenerationKind, next: Job[]) {
   jobs.set(kind, next)
+  syncPolling(kind)
   listeners.forEach((listener) => listener())
 }
 
@@ -41,30 +57,38 @@ export async function refreshJobs(kind: GenerationKind) {
     const response = await fetch(`/api/generations?kind=${kind}`)
     if (!response.ok) return
     const result: { jobs: Job[] } = await response.json()
-    if (load === latestLoad.get(kind)) setJobs(kind, result.jobs)
+    if (load !== latestLoad.get(kind)) return
+    const pending = new Set(
+      jobs.get(kind)?.filter((job) => job.status === "pending").map((job) => job.id)
+    )
+    setJobs(kind, result.jobs)
+    if (result.jobs.some((job) => pending.has(job.id) && job.status !== "pending")) {
+      void refreshCredits()
+    }
   } catch {
     // Offline or interrupted; the jobs already shown stay as they are.
+  } finally {
+    syncPolling(kind)
   }
 }
 
-/** Called when a run ends: its result, and any refund, are now on the server. */
-export function settleJobs(kind: GenerationKind) {
-  void refreshJobs(kind)
-  void refreshCredits()
-}
-
-/** The active organization's generations of one kind, newest first. */
+/** The sidebar and history share one poller for each kind. */
 export function useJobs(kind: GenerationKind) {
-  const { orgId } = useAuth()
-
   useEffect(() => {
-    if (orgId) {
-      void refreshJobs(kind)
-    } else {
-      bump(kind)
-      setJobs(kind, EMPTY)
+    const count = watchers.get(kind) ?? 0
+    watchers.set(kind, count + 1)
+    if (!count) void refreshJobs(kind)
+
+    return () => {
+      const remaining = (watchers.get(kind) ?? 1) - 1
+      if (remaining) {
+        watchers.set(kind, remaining)
+      } else {
+        watchers.delete(kind)
+        syncPolling(kind)
+      }
     }
-  }, [orgId, kind])
+  }, [kind])
 
   return useSyncExternalStore(
     subscribe,
@@ -82,17 +106,8 @@ export class StartError extends Error {
   }
 }
 
-/** Typing this as the prompt logs a demo warning to Sentry. */
-const DEMO_PROMPT = "sentry demo"
-
 /** Starts a generation. Rejects with a readable message if it cannot start. */
 export async function startJob(settings: GenerationSettings) {
-  if ("prompt" in settings && settings.prompt.trim().toLowerCase() === DEMO_PROMPT) {
-    Sentry.logger.warn("Demo prompt submitted from the Generate button", {
-      kind: settings.kind,
-    })
-  }
-
   const response = await fetch("/api/generations", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

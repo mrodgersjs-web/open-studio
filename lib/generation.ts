@@ -16,7 +16,6 @@ import {
   getVideoModel,
   getVoice,
   lipsyncDurations,
-  toCredits,
   type AspectRatio,
   type EditMode,
   type ImageAspectRatio,
@@ -156,7 +155,7 @@ export type GenerationSettings =
 /** A generation as the browser sees it, served by `/api/generations`. */
 export type Job = {
   id: string
-  /** Clerk id of the member who started it. */
+  /** Id of the member who started it. */
   userId: string
   settings: GenerationSettings
   credits: number
@@ -165,10 +164,10 @@ export type Job = {
   /** Permanent links to the stored results, set once the job has completed. */
   outputs: { url: string; contentType: string }[]
   error?: string
-  /** While pending: the Trigger.dev run doing the work… */
+  /** While pending: the in-process run doing the work. */
   runId?: string
-  /** …and a token that lets this browser read that run, and nothing else. */
-  publicAccessToken?: string
+  /** While pending: the step the runner last reported. */
+  step?: string
 }
 
 /** Seconds an edit is billed for: the clip's length, in whole seconds. */
@@ -225,8 +224,9 @@ export function estimateUsd(settings: GenerationSettings) {
   }
 }
 
-export function creditCost(settings: GenerationSettings) {
-  return toCredits(estimateUsd(settings))
+/** Self-hosted: every generation costs exactly 1 credit. */
+export function creditCost(_settings: GenerationSettings) {
+  return 1
 }
 
 type Body = Record<string, unknown>
@@ -442,7 +442,7 @@ export function parseGenerationSettings(
   }
 }
 
-/** The Trigger.dev task that runs each kind of generation. */
+/** The runner that does each kind of generation (see lib/runner). */
 export const TASK_IDS = {
   video: "generate-video",
   "video-edit": "edit-video",

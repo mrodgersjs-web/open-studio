@@ -23,6 +23,9 @@ export function TopNav() {
           <NavLink href="/" exact className={navItemClass}>
             Explore
           </NavLink>
+          <NavLink href="/studios/marketing" className={navItemClass}>
+            Marketing
+          </NavLink>
           <NavLink href="/video" className={navItemClass}>
             Video
           </NavLink>
@@ -32,7 +35,7 @@ export function TopNav() {
           <NavLink href="/audio" className={navItemClass}>
             Audio
           </NavLink>
-          <NavLink href="/studios" className={navItemClass}>
+          <NavLink href="/studios" exact className={navItemClass}>
             Studios
           </NavLink>
         </nav>

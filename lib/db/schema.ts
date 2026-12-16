@@ -28,8 +28,10 @@ export const generations = pgTable(
     settings: jsonb().$type<GenerationSettings>().notNull(),
     /** Credits charged when it started; refunded in full if it fails. */
     credits: integer().notNull(),
-    /** The Trigger.dev run doing the work. */
+    /** The in-process run doing the work. */
     runId: text(),
+    /** The step the runner last reported, while pending. */
+    step: text(),
     status: text()
       .$type<"pending" | "completed" | "error">()
       .notNull()

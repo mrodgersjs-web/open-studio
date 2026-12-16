@@ -15,6 +15,13 @@
       "when": 1796590925751,
       "tag": "0001_aspiring_outlaw_kid",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797442247949,
+      "tag": "0002_bizarre_paladin",
+      "breakpoints": true
     }
   ]
 }

@@ -10,7 +10,7 @@ export default function LipsyncGenerationsPage() {
       kind="lipsync"
       title="My generations"
       unit="video"
-      empty="Talking videos your organization makes show up here."
+      empty="Your talking videos will appear here."
     />
   )
 }

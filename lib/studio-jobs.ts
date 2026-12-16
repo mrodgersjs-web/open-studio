@@ -5,7 +5,13 @@ import type {
   LipsyncSettings,
   MarketingSettings,
 } from "@/lib/generation"
-import { CINEMA_CAMERAS, CINEMA_GENRES, findChoice, getAdFormat } from "@/lib/studios"
+import { CINEMA_CAMERAS, CINEMA_GENRES, STUDIOS, findChoice, getAdFormat } from "@/lib/studios"
+
+/** Keep the studio hub and its switcher in the same order. */
+export const studioNavigation = [
+  ...STUDIOS.filter((studio) => studio.slug === "marketing"),
+  ...STUDIOS.filter((studio) => studio.slug !== "marketing"),
+]
 
 export type StudioSettings = CinemaSettings | LipsyncSettings | MarketingSettings
 
@@ -46,7 +52,7 @@ export function describeStudioJob(settings: StudioSettings) {
     case "marketing":
       return {
         title: `Marketing · ${getAdFormat(settings.format)?.name ?? settings.format}`,
-        type: "Video ad",
+        type: "Product review short",
         specs: [...size, settings.aspectRatio],
       }
   }

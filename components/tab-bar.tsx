@@ -3,6 +3,7 @@ import {
   ClapperboardIcon,
   CompassIcon,
   ImageIcon,
+  MegaphoneIcon,
   VideoIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -11,10 +12,11 @@ import { NavLink } from "@/components/nav-link"
 
 const tabs: { href: string; label: string; icon: LucideIcon; exact?: boolean }[] = [
   { href: "/", label: "Explore", icon: CompassIcon, exact: true },
+  { href: "/studios/marketing", label: "Shorts", icon: MegaphoneIcon },
   { href: "/video", label: "Video", icon: VideoIcon },
   { href: "/image", label: "Image", icon: ImageIcon },
   { href: "/audio", label: "Audio", icon: AudioLinesIcon },
-  { href: "/studios", label: "Studios", icon: ClapperboardIcon },
+  { href: "/studios", label: "Studios", icon: ClapperboardIcon, exact: true },
 ]
 
 /** The main navigation on phones, where the top bar has no room for it. */

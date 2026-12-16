@@ -126,3 +126,23 @@ Open [localhost:3000](http://localhost:3000), sign in and create an organization
 ## 📄 License
 
 [MIT](LICENSE) © 2026 Antonio Erdeljac
+
+## Self-hosting on RIG
+
+This branch (`rig-selfhost`) runs with no cloud accounts: no Clerk, Trigger.dev, AI Gateway, S3 or Sentry.
+
+- **Identity:** none. Every request is the operator `rig-operator` in org `rig` (private tailnet only).
+- **Credits:** org `rig` is granted 1,000,000 credits once; every generation costs 1. Nothing is blocked.
+- **Storage:** files live under `MEDIA_DIR` on disk; `/api/generations/[id]/file` streams them with Range support.
+- **Jobs:** an in-process FIFO runner (`lib/runner`, concurrency 1, 30-minute timeout per job). Jobs left pending by a restart are failed and refunded at startup. Expired uploads are swept at startup and hourly.
+- **Engines** (`lib/engine`): ComfyUI at `COMFY_BASE_URL` (z-image turbo for images, Wan 2.2 TI2V 5B for video), Kokoro TTS at `TTS_BASE_URL`, ffmpeg at `FFMPEG_PATH`, optional prompt director at `DIRECTOR_BASE_URL` / `DIRECTOR_MODEL` / `DIRECTOR_API_KEY`.
+
+Env: `DATABASE_URL`, `MEDIA_DIR`, `COMFY_BASE_URL`, `TTS_BASE_URL`, `FFMPEG_PATH`, optional `DIRECTOR_*`.
+
+Limitations:
+- Video is image-to-video only: without a start frame a still is painted first with z-image. Wan makes about 2 s per ~120 s of GPU time; longer clips chain up to 4 segments (each starting on the last frame of the previous). There is no audio model, so videos carry a silent track.
+- Image generation ignores reference images (z-image is text-to-image only).
+- **Lipsync has no lip-sync model:** the line is voiced with TTS and the portrait is animated with Wan ("talking to camera"), looped to the audio length and muxed. The mouth does not follow the words.
+- Video editing is not supported yet; such jobs fail at once and are refunded.
+
+Run: `npm run db:migrate && npm run build && npm run start`, or `docker build -t openstudio . && docker run -p 4388:4388 --env-file .env.local -v /path/to/media:/data/media openstudio` (the container applies `drizzle/*.sql` at start with `migrate.mjs`).

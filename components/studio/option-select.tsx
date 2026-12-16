@@ -41,6 +41,26 @@ export function OptionSelect<T extends string | number>({
   stacked = false,
   className,
 }: OptionSelectProps<T>) {
+  if (options.length === 1) {
+    return (
+      <span
+        data-size="default"
+        className={cn(
+          "flex w-full rounded-[12px] border border-input px-3 text-[13px] font-semibold dark:bg-input/30",
+          stacked
+            ? "flex-col justify-center gap-0.5 px-3.5 text-sm data-[size=default]:h-14"
+            : "items-center data-[size=default]:h-10",
+          className
+        )}
+      >
+        <span className={stacked ? "text-[11px]/3.5 font-normal text-muted-foreground" : "sr-only"}>
+          {label}{!stacked && ": "}
+        </span>
+        {options[0].label}
+      </span>
+    )
+  }
+
   // Options with a description render as two lines, with the price aside.
   const rich = options.some((option) => option.description)
 

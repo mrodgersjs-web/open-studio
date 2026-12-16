@@ -4,7 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { PencilIcon, SparklesIcon, Volume1Icon, VolumeXIcon } from "lucide-react"
+import { PencilIcon, SparklesIcon } from "lucide-react"
 
 import { Rail } from "@/components/studio/studio-layout"
 import { GenerateButton } from "@/components/studio/generate-button"
@@ -44,11 +44,10 @@ export function ControlRail() {
   const preset = useSelectedPreset()
   const [prompt, setPrompt] = useState("")
   const [enhance, setEnhance] = useState(true)
-  const [audio, setAudio] = useState(true)
   const [modelId, setModelId] = useState(VIDEO_MODELS[0].id)
-  const [duration, setDuration] = useState(5)
+  const [duration, setDuration] = useState(VIDEO_MODELS[0].durations[0])
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("16:9")
-  const [resolution, setResolution] = useState<Resolution>("720p")
+  const [resolution, setResolution] = useState<Resolution>(VIDEO_MODELS[0].resolutions[0])
   const [startFrame, setStartFrame] = useState<Upload | null>(null)
   const [endFrame, setEndFrame] = useState<Upload | null>(null)
 
@@ -72,7 +71,7 @@ export function ControlRail() {
     duration,
     aspectRatio,
     resolution,
-    audio,
+    audio: false,
     enhance,
     startFrame: startFrame?.key,
     // An end frame only counts once there is a start frame to pair it with.
@@ -153,16 +152,6 @@ export function ControlRail() {
             <SparklesIcon className={cn(enhance && "fill-primary text-primary")} />
             {enhance ? "Enhance on" : "Enhance off"}
           </Toggle>
-          <Toggle
-            size="sm"
-            pressed={audio}
-            onPressedChange={setAudio}
-            aria-label="Generate audio"
-            className={cn(promptToggleClass, !audio && "text-muted-foreground")}
-          >
-            {audio ? <Volume1Icon /> : <VolumeXIcon />}
-            {audio ? "Audio on" : "Audio off"}
-          </Toggle>
         </InputGroupAddon>
       </InputGroup>
 
@@ -208,7 +197,7 @@ export function ControlRail() {
 
       <GenerateButton
         settings={prompt.trim() ? settings : null}
-        estimate={toCredits(duration * model.usdPerSecond(resolution, audio))}
+        estimate={toCredits(duration * model.usdPerSecond(resolution, false))}
         onStarted={() => router.push("/video/history")}
       />
     </Rail>

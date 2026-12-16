@@ -1,26 +1,25 @@
-import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  ListObjectsV2Command,
-  PutObjectCommand,
-  S3Client,
-} from "@aws-sdk/client-s3"
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
+import { createReadStream } from "node:fs"
+import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises"
+import path from "node:path"
 
-let client: S3Client | undefined
-
-/** The Railway bucket, an S3-compatible store. Credentials come from AWS_* env. */
-function getClient() {
-  return (client ??= new S3Client({
-    endpoint: process.env.AWS_ENDPOINT_URL,
-    region: process.env.AWS_DEFAULT_REGION ?? "auto",
-  }))
+/** The directory every stored file lives under (replaces the S3 bucket). */
+function root() {
+  const dir = process.env.MEDIA_DIR
+  if (!dir) throw new Error("MEDIA_DIR is not set.")
+  return path.resolve(dir)
 }
 
-function bucket() {
-  const name = process.env.AWS_S3_BUCKET_NAME
-  if (!name) throw new Error("AWS_S3_BUCKET_NAME is not set.")
-  return name
+/** The file on disk for a key. Throws on any key that escapes MEDIA_DIR. */
+export function absolutePath(key: string) {
+  const base = root()
+  if (!key || key.includes("\0") || path.isAbsolute(key)) {
+    throw new Error("Invalid storage key.")
+  }
+  const full = path.resolve(base, key)
+  if (full !== base && !full.startsWith(base + path.sep)) {
+    throw new Error("Invalid storage key.")
+  }
+  return full
 }
 
 const EXTENSIONS: Record<string, string> = {
@@ -40,10 +39,7 @@ export function extensionFor(contentType: string) {
 
 /** Where every organization's uploads live. */
 export const UPLOADS_ROOT = "uploads/"
-/**
- * Uploads are references for a generation about to start, not a library:
- * each one is deleted this long after it was stored.
- */
+/** Uploads are references for a generation about to start; kept one day. */
 export const UPLOAD_TTL_MS = 24 * 60 * 60 * 1000
 
 /** Where an organization's uploads live. Requests may only reference these. */
@@ -60,66 +56,52 @@ export function outputKey(
   return `generations/${orgId}/${generationId}/${index}.${extensionFor(contentType)}`
 }
 
-export async function putObject(key: string, body: Uint8Array, contentType: string) {
-  await getClient().send(
-    new PutObjectCommand({
-      Bucket: bucket(),
-      Key: key,
-      Body: body,
-      ContentType: contentType,
-    })
-  )
+export async function putObject(key: string, body: Uint8Array, _contentType: string) {
+  const file = absolutePath(key)
+  await mkdir(path.dirname(file), { recursive: true })
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`
+  await writeFile(tmp, body)
+  const { rename } = await import("node:fs/promises")
+  await rename(tmp, file)
 }
 
 /** Every file stored under a prefix. */
 export async function listObjects(prefix: string) {
   const objects: { key: string; size: number; modifiedAt: Date }[] = []
-  let token: string | undefined
+  const base = root()
+  const start = absolutePath(prefix.endsWith("/") ? prefix.slice(0, -1) || "." : prefix)
+  const dir = prefix.endsWith("/") ? start : path.dirname(start)
 
-  do {
-    const page = await getClient().send(
-      new ListObjectsV2Command({
-        Bucket: bucket(),
-        Prefix: prefix,
-        ContinuationToken: token,
-      })
-    )
-    for (const object of page.Contents ?? []) {
-      if (!object.Key) continue
-      objects.push({
-        key: object.Key,
-        size: object.Size ?? 0,
-        modifiedAt: object.LastModified ?? new Date(),
-      })
+  async function walk(current: string) {
+    let entries
+    try {
+      entries = await readdir(current, { withFileTypes: true })
+    } catch {
+      return
     }
-    token = page.IsTruncated ? page.NextContinuationToken : undefined
-  } while (token)
-
+    for (const entry of entries) {
+      const full = path.join(current, entry.name)
+      if (entry.isDirectory()) await walk(full)
+      else if (entry.isFile() && !entry.name.endsWith(".tmp")) {
+        const key = path.relative(base, full).split(path.sep).join("/")
+        if (!key.startsWith(prefix)) continue
+        const info = await stat(full)
+        objects.push({ key, size: info.size, modifiedAt: info.mtime })
+      }
+    }
+  }
+  await walk(dir)
   return objects
 }
 
 export async function deleteObject(key: string) {
-  await getClient().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }))
+  await rm(absolutePath(key), { force: true })
 }
 
-/**
- * A short-lived link to a stored file. The bucket is private, so every read,
- * ours and the model providers', goes through one of these; `downloadAs`
- * makes the browser save the file.
- */
-export function signUrl(
-  key: string,
-  { expiresIn, downloadAs }: { expiresIn: number; downloadAs?: string }
-) {
-  return getSignedUrl(
-    getClient(),
-    new GetObjectCommand({
-      Bucket: bucket(),
-      Key: key,
-      ResponseContentDisposition: downloadAs
-        ? `attachment; filename="${downloadAs}"`
-        : undefined,
-    }),
-    { expiresIn }
-  )
+/** A stored file, as a stream over an optional byte range. */
+export async function readObject(key: string, range?: { start: number; end: number }) {
+  const file = absolutePath(key)
+  const info = await stat(file)
+  const body = createReadStream(file, range ? { start: range.start, end: range.end } : undefined)
+  return { body, size: info.size, modifiedAt: info.mtime }
 }

@@ -1,9 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
-import { useAuth, useClerk } from "@clerk/nextjs"
-import * as Sentry from "@sentry/nextjs"
 import { SparkleIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -27,10 +24,6 @@ type GenerateButtonProps = {
   className?: string
 }
 
-/**
- * Starts a generation and shows what it will cost the organization. Visitors
- * sign in first; an organization without enough credits is sent to the plans.
- */
 export function GenerateButton({
   settings,
   estimate,
@@ -39,21 +32,14 @@ export function GenerateButton({
   inline = false,
   className,
 }: GenerateButtonProps) {
-  const clerk = useClerk()
-  const { isLoaded, isSignedIn } = useAuth()
   const balance = useCredits()
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<StartError | null>(null)
 
   const cost = settings ? creditCost(settings) : estimate
-  const short = balance !== null && cost !== undefined && balance < cost
 
   async function generate() {
     if (!settings) return
-    if (!isSignedIn) {
-      clerk.openSignIn()
-      return
-    }
 
     setStarting(true)
     setError(null)
@@ -61,10 +47,6 @@ export function GenerateButton({
       await startJob(settings)
       onStarted?.()
     } catch (cause) {
-      // A StartError is the server saying no; anything else is a bug.
-      if (!(cause instanceof StartError)) {
-        Sentry.captureException(cause, { tags: { feature: "generate", kind: settings.kind } })
-      }
       setError(
         cause instanceof StartError
           ? cause
@@ -75,14 +57,11 @@ export function GenerateButton({
     }
   }
 
-  const needsCredits = short || error?.code === "insufficient_credits"
-
   return (
     <div className={cn("flex shrink-0 flex-col gap-2", tall && "sm:w-37.5", className)}>
       <Button
         onClick={generate}
-        // Until Clerk loads there is no telling whether to sign in or generate.
-        disabled={!isLoaded || starting || !settings}
+        disabled={starting || !settings}
         className={cn(
           "mb-0.75 shrink-0 text-[15px] font-semibold shadow-[0_3px_0_var(--color-primary-shadow)]",
           tall
@@ -106,14 +85,7 @@ export function GenerateButton({
         )}
       </Button>
 
-      {needsCredits ? (
-        <p role="alert" className="text-xs/4.5 text-muted-foreground">
-          Not enough credits.{" "}
-          <Link href="/pricing" className="font-semibold text-primary">
-            Add credits
-          </Link>
-        </p>
-      ) : error ? (
+      {error ? (
         <p role="alert" className="text-xs/4.5 text-destructive">
           {error.message}
         </p>

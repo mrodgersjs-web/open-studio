@@ -1,5 +1,3 @@
-import { ClerkProvider } from "@clerk/nextjs";
-import { shadcn } from "@clerk/ui/themes";
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
@@ -19,7 +17,7 @@ export const metadata: Metadata = {
     default: "OpenStudio",
     template: "%s · OpenStudio",
   },
-  description: "AI video, image and audio generation.",
+  description: "Make product review shorts, images and voiceovers.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -29,14 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${spaceGrotesk.variable} dark h-full antialiased`}
     >
       <body className="flex h-full flex-col">
-        <ClerkProvider
-          appearance={{ theme: shadcn }}
-          taskUrls={{
-            "choose-organization": "/session-tasks/choose-organization",
-          }}
-        >
-          {children}
-        </ClerkProvider>
+        {children}
       </body>
     </html>
   );

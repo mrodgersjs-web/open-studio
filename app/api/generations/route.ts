@@ -58,7 +58,7 @@ export async function GET(request: Request) {
 
 /**
  * Charges the organization, records the generation, hands it to its
- * Trigger.dev task and returns straight away with the job to follow.
+ * in-process runner and returns straight away with the job to follow.
  */
 export async function POST(request: Request) {
   const member = await requireMember()
@@ -131,11 +131,7 @@ export async function POST(request: Request) {
   // The run exists from here on, so the generation stays recorded and charged
   // whatever else goes wrong; the task settles it when the run ends.
   await saveRunId(created.id, runId)
-  const job = await toJob({ ...created, runId }).catch((error) => {
-    console.error("Failed to create a run token", error)
-    // Without a token the browser cannot follow the run, only reload the job.
-    return toJob(created)
-  })
+  const job = await toJob({ ...created, runId })
 
   return Response.json({ job })
 }

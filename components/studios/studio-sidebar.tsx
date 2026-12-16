@@ -23,7 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useJobs } from "@/lib/jobs"
-import { STUDIOS, type StudioSlug } from "@/lib/studios"
+import { studioNavigation } from "@/lib/studio-jobs"
+import type { StudioSlug } from "@/lib/studios"
 import { cn } from "@/lib/utils"
 
 const ICONS: Record<StudioSlug, LucideIcon> = {
@@ -39,7 +40,7 @@ const itemClass =
 const HUB = "all"
 
 const options: { value: string; label: string }[] = [
-  ...STUDIOS.map((studio) => ({ value: studio.slug, label: studio.name })),
+  ...studioNavigation.map((studio) => ({ value: studio.slug, label: studio.name })),
   { value: HUB, label: "All studios" },
 ]
 
@@ -111,7 +112,7 @@ function Sidebar({ slug }: { slug: StudioSlug }) {
 
 function ActiveSidebar() {
   const pathname = usePathname()
-  const studio = STUDIOS.find(
+  const studio = studioNavigation.find(
     (candidate) =>
       pathname === `/studios/${candidate.slug}` ||
       pathname.startsWith(`/studios/${candidate.slug}/`)
