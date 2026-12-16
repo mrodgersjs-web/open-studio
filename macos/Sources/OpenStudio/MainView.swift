@@ -11,7 +11,8 @@ struct MainView: View {
 
             WebViewHost(webView: model.webView)
                 .onAppear { model.startIfNeeded() }
-                .ignoresSafeArea()
+                // The page stays below the title bar so the toolbar never covers its navigation.
+                .ignoresSafeArea(.container, edges: [.horizontal, .bottom])
                 .opacity(isFailed ? 0 : 1)
 
             if isFailed, case .failed(let title, let detail, let url) = model.state {
