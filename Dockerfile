@@ -22,8 +22,8 @@ COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/lib/db/migrate.mjs ./migrate.mjs
-# `postgres` is traced into the standalone node_modules; the entry script
-# applies migrations before the server starts.
+COPY --from=deps /app/node_modules/postgres ./node_modules/postgres
+# The entry script applies migrations before the server starts.
 RUN printf '#!/bin/sh\nset -e\nnode /app/migrate.mjs\nexec node /app/server.js\n' > /app/entry.sh && chmod +x /app/entry.sh \
   && mkdir -p /data/media
 VOLUME /data/media
